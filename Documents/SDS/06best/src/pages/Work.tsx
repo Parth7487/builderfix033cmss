@@ -841,11 +841,14 @@ const Work = () => {
                   }`}
                 ></div>
                 <div className="flex flex-col">
-                  <span className="text-gray-300 font-medium">
-                    {isUsingCMS ? "CMS Active" : "Default Mode"}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-gray-300 font-medium">
+                      {isUsingCMS ? "Supabase Live" : "Default Mode"}
+                    </span>
+                    <span className="text-green-400 text-xs">v7.0.6</span>
+                  </div>
                   <span className="text-gray-500 text-xs">
-                    {portfolioProjects.length} projects
+                    {portfolioProjects.length} projects • {new Date(lastUpdated).toLocaleTimeString()}
                   </span>
                 </div>
               </div>
