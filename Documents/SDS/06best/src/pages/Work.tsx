@@ -729,9 +729,20 @@ const Work = () => {
       loadProjects(true);
     });
 
+    // Add keyboard shortcut for refresh (Ctrl/Cmd + R)
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'r' && e.shiftKey) {
+        e.preventDefault();
+        refreshData();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+
     return () => {
       supabaseUnsubscribe();
       localStorageUnsubscribe();
+      window.removeEventListener('keydown', handleKeyPress);
     };
   }, [loadProjects]);
 
