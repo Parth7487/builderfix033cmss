@@ -647,12 +647,14 @@ const Work = () => {
         if (showNotification) {
           toast.success(`Portfolio updated! Loaded ${convertedProjects.length} projects from database`);
         }
+        console.log(`✅ Successfully loaded ${convertedProjects.length} projects from Supabase`);
         return;
       }
     } catch (error) {
       console.error('Error loading from Supabase:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown database error';
       if (showNotification) {
-        toast.error('Database unavailable, using cached data');
+        toast.error(`Database error: ${errorMessage}. Using cached data.`);
       }
     }
 
