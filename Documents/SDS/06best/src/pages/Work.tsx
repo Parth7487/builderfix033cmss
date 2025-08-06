@@ -24,7 +24,6 @@ import OptimizedImage from "../components/OptimizedImage";
 import ImageComparisonSection from "../components/sections/ImageComparisonSection";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import SupabaseTest from "../components/SupabaseTest";
 
 const Work = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -780,9 +779,6 @@ const Work = () => {
 
   return (
     <div className="min-h-screen bg-black text-white relative">
-      {/* Supabase Connection Test */}
-      <SupabaseTest />
-
       {/* Glossy overlay effects */}
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/20 pointer-events-none"></div>
       <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.01] to-transparent pointer-events-none"></div>
