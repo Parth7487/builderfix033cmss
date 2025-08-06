@@ -21,6 +21,21 @@ try {
 
 export { supabase }
 
+// Safe error extraction to avoid response stream issues
+const safeExtractError = (error: any): { message: string; code: string } => {
+  try {
+    return {
+      message: String(error?.message || 'Unknown database error'),
+      code: String(error?.code || 'UNKNOWN')
+    };
+  } catch (e) {
+    return {
+      message: 'Error extracting error details',
+      code: 'EXTRACTION_ERROR'
+    };
+  }
+};
+
 // Portfolio project type for database
 export interface PortfolioProject {
   id: string;
