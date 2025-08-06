@@ -151,14 +151,23 @@ export const portfolioService = {
         .single();
 
       if (error) {
-        console.error('Error updating project:', error);
-        throw new Error(`Failed to update project: ${error.message}`);
+        console.error('Error updating project:', {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code
+        });
+        throw new Error(`Database error: ${error.message}`);
       }
 
+      console.log(`✅ Successfully updated project: ${data?.title || id}`);
       return data;
     } catch (error) {
+      if (error instanceof Error && error.message.includes('Database error:')) {
+        throw error;
+      }
       console.error('Supabase connection error:', error);
-      throw error;
+      throw new Error(`Connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
   },
 
