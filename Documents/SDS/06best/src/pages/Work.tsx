@@ -744,7 +744,7 @@ const Work = () => {
       localStorageUnsubscribe();
       window.removeEventListener('keydown', handleKeyPress);
     };
-  }, [loadProjects]);
+  }, [loadProjects, refreshData]);
 
   // Manual refresh function with enhanced Supabase pull
   const refreshData = async () => {
