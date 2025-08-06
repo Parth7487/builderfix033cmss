@@ -764,7 +764,16 @@ export const SimpleCMS = () => {
       setIsOnline(true);
     } catch (error) {
       console.error('Error saving project:', error);
-      toast.error('Failed to save to database. Saved locally.');
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+
+      if (errorMessage.includes('Database error:')) {
+        toast.error(`Database error: ${errorMessage.replace('Database error: ', '')}`);
+      } else if (errorMessage.includes('Connection failed:')) {
+        toast.error('Connection failed. Saved locally.');
+      } else {
+        toast.error('Failed to save to database. Saved locally.');
+      }
+
       setIsOnline(false);
       // Fallback to local save
       const updatedProject = {
