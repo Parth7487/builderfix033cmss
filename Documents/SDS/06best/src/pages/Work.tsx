@@ -735,10 +735,26 @@ const Work = () => {
     };
   }, [loadProjects]);
 
-  // Manual refresh function
-  const refreshData = () => {
-    loadProjects(true);
-    toast.info("Refreshing portfolio data...");
+  // Manual refresh function with enhanced Supabase pull
+  const refreshData = async () => {
+    setIsUsingCMS(false); // Reset to show loading state
+    toast.info("🔄 Pulling fresh data from Supabase...");
+
+    try {
+      // Clear cache first to force fresh fetch
+      localStorage.removeItem("portfolio_cache");
+
+      // Force reload from Supabase
+      await loadProjects(true);
+
+      // Update timestamp
+      setLastUpdated(new Date().toISOString());
+
+      toast.success("✅ Portfolio refreshed with latest data!");
+    } catch (error) {
+      console.error('Refresh error:', error);
+      toast.error("❌ Failed to refresh data from Supabase");
+    }
   };
 
   // Dynamic categories based on actual projects
