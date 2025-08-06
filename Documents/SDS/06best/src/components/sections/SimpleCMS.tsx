@@ -746,10 +746,26 @@ export const SimpleCMS = () => {
         // Update existing project
         console.log('📝 Updating existing project with ID:', editingProject.id);
 
-        // Create a clean copy of the project data
+        // Create a clean copy of the project data, ensuring all required fields
         const { id, created_at, updated_at, ...projectData } = editingProject;
 
-        const updated = await portfolioService.update(editingProject.id, projectData);
+        // Ensure required fields are present and valid
+        const cleanProjectData = {
+          ...projectData,
+          title: projectData.title || 'Untitled Project',
+          brand: projectData.brand || 'Unknown Brand',
+          description: projectData.description || '',
+          category: projectData.category || 'Uncategorized',
+          tags: Array.isArray(projectData.tags) ? projectData.tags : [],
+          tech: Array.isArray(projectData.tech) ? projectData.tech : [],
+          image: projectData.image || '',
+          live_url: projectData.live_url || '',
+          status: projectData.status || 'draft',
+          featured: Boolean(projectData.featured),
+          has_video: Boolean(projectData.has_video)
+        };
+
+        const updated = await portfolioService.update(editingProject.id, cleanProjectData);
         if (updated) {
           const newProjects = [...projects];
           newProjects[existingIndex] = updated;
