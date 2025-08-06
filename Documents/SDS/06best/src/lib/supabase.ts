@@ -165,13 +165,15 @@ export const portfolioService = {
           .single();
 
         if (error) {
-          console.error('Error updating project:', {
-            message: error.message,
-            details: error.details,
-            hint: error.hint,
-            code: error.code
-          });
-          throw new Error(`Database error: ${error.message}`);
+          // Safely extract error info without consuming response streams
+          const errorInfo = {
+            message: error?.message || 'Unknown error',
+            code: error?.code || 'UNKNOWN',
+            details: error?.details || null,
+            hint: error?.hint || null
+          };
+          console.error('Error updating project:', errorInfo);
+          throw new Error(`Database error: ${errorInfo.message}`);
         }
 
         console.log(`✅ Successfully updated project: ${data?.title || id}`);
