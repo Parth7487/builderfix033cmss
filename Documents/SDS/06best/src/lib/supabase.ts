@@ -158,6 +158,16 @@ export const portfolioService = {
       throw new Error('Supabase not configured. Please set up environment variables.');
     }
 
+    if (!id) {
+      throw new Error('Project ID is required for update');
+    }
+
+    // Clean updates object to avoid potential serialization issues
+    const cleanUpdates = {
+      ...updates,
+      updated_at: new Date().toISOString()
+    };
+
     // Retry mechanism for network issues
     const maxRetries = 2;
     let lastError: any;
