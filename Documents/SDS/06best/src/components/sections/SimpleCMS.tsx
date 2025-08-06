@@ -745,10 +745,11 @@ export const SimpleCMS = () => {
       if (existingIndex >= 0) {
         // Update existing project
         console.log('📝 Updating existing project with ID:', editingProject.id);
-        const updated = await portfolioService.update(editingProject.id, {
-          ...editingProject,
-          updated_at: new Date().toISOString()
-        });
+
+        // Create a clean copy of the project data
+        const { id, created_at, updated_at, ...projectData } = editingProject;
+
+        const updated = await portfolioService.update(editingProject.id, projectData);
         if (updated) {
           const newProjects = [...projects];
           newProjects[existingIndex] = updated;
