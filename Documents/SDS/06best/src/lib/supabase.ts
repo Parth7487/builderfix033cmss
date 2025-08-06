@@ -106,13 +106,7 @@ export const portfolioService = {
         .order('created_at', { ascending: false });
 
       if (error) {
-        // Safely extract error info without consuming response streams
-        const errorInfo = {
-          message: error?.message || 'Unknown error',
-          code: error?.code || 'UNKNOWN',
-          details: error?.details || null,
-          hint: error?.hint || null
-        };
+        const errorInfo = safeExtractError(error);
         console.error('Error fetching published projects:', errorInfo);
         throw new Error(`Database error: ${errorInfo.message}`);
       }
