@@ -747,7 +747,7 @@ const Work = () => {
   }, [loadProjects, refreshData]);
 
   // Manual refresh function with enhanced Supabase pull
-  const refreshData = async () => {
+  const refreshData = useCallback(async () => {
     setIsUsingCMS(false); // Reset to show loading state
     toast.info("🔄 Pulling fresh data from Supabase...");
 
@@ -766,7 +766,7 @@ const Work = () => {
       console.error('Refresh error:', error);
       toast.error("❌ Failed to refresh data from Supabase");
     }
-  };
+  }, [loadProjects]);
 
   // Dynamic categories based on actual projects
   const categories = useMemo(() => {
