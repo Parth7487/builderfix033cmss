@@ -709,6 +709,28 @@ const Work = () => {
     }
   }, []);
 
+  // Manual refresh function with enhanced Supabase pull
+  const refreshData = useCallback(async () => {
+    setIsUsingCMS(false); // Reset to show loading state
+    toast.info("🔄 Pulling fresh data from Supabase...");
+
+    try {
+      // Clear cache first to force fresh fetch
+      localStorage.removeItem("portfolio_cache");
+
+      // Force reload from Supabase
+      await loadProjects(true);
+
+      // Update timestamp
+      setLastUpdated(new Date().toISOString());
+
+      toast.success("✅ Portfolio refreshed with latest data!");
+    } catch (error) {
+      console.error('Refresh error:', error);
+      toast.error("❌ Failed to refresh data from Supabase");
+    }
+  }, [loadProjects]);
+
   // Load projects from Supabase/CMS data with real-time updates
   useEffect(() => {
     // Set default projects immediately for instant render
@@ -745,28 +767,6 @@ const Work = () => {
       window.removeEventListener('keydown', handleKeyPress);
     };
   }, [loadProjects, refreshData]);
-
-  // Manual refresh function with enhanced Supabase pull
-  const refreshData = useCallback(async () => {
-    setIsUsingCMS(false); // Reset to show loading state
-    toast.info("🔄 Pulling fresh data from Supabase...");
-
-    try {
-      // Clear cache first to force fresh fetch
-      localStorage.removeItem("portfolio_cache");
-
-      // Force reload from Supabase
-      await loadProjects(true);
-
-      // Update timestamp
-      setLastUpdated(new Date().toISOString());
-
-      toast.success("✅ Portfolio refreshed with latest data!");
-    } catch (error) {
-      console.error('Refresh error:', error);
-      toast.error("❌ Failed to refresh data from Supabase");
-    }
-  }, [loadProjects]);
 
   // Dynamic categories based on actual projects
   const categories = useMemo(() => {
