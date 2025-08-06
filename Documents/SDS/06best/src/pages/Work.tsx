@@ -866,10 +866,10 @@ const Work = () => {
 
               <button
                 onClick={refreshData}
-                className="p-2 text-gray-500 hover:text-beige bg-black/60 backdrop-blur-md rounded-lg border border-white/10 hover:border-beige/30 transition-all duration-300"
-                title="Refresh Portfolio Data"
+                className="p-2 text-gray-500 hover:text-beige bg-black/60 backdrop-blur-md rounded-lg border border-white/10 hover:border-beige/30 transition-all duration-300 group"
+                title="Refresh Portfolio Data (Ctrl+Shift+R)"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-300" />
               </button>
             </div>
 
