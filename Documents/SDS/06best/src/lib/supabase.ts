@@ -185,15 +185,20 @@ export const portfolioService = {
       } catch (error) {
         lastError = error;
 
+        // Don't retry database errors, only retry connection issues
         if (error instanceof Error && error.message.includes('Database error:')) {
-          throw error; // Don't retry database errors
+          throw error;
         }
 
+        // Retry for connection issues
         if (attempt < maxRetries - 1) {
-          console.warn(`Update attempt ${attempt + 1} failed, retrying...`);
-          await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second before retry
+          console.warn(`Update attempt ${attempt + 1} failed, retrying in 1 second...`);
+          await new Promise(resolve => setTimeout(resolve, 1000));
           continue;
         }
+
+        // Store error for final throw
+        lastError = error;
       }
     }
 
