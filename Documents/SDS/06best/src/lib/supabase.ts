@@ -151,33 +151,48 @@ export const portfolioService = {
       throw new Error('Supabase not configured. Please set up environment variables.');
     }
 
-    try {
-      const { data, error } = await supabase
-        .from('portfolio_projects')
-        .update({ ...updates, updated_at: new Date().toISOString() })
-        .eq('id', id)
-        .select()
-        .single();
+    // Retry mechanism for network issues
+    const maxRetries = 2;
+    let lastError: any;
 
-      if (error) {
-        console.error('Error updating project:', {
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        });
-        throw new Error(`Database error: ${error.message}`);
-      }
+    for (let attempt = 0; attempt < maxRetries; attempt++) {
+      try {
+        const { data, error } = await supabase
+          .from('portfolio_projects')
+          .update({ ...updates, updated_at: new Date().toISOString() })
+          .eq('id', id)
+          .select()
+          .single();
 
-      console.log(`✅ Successfully updated project: ${data?.title || id}`);
-      return data;
-    } catch (error) {
-      if (error instanceof Error && error.message.includes('Database error:')) {
-        throw error;
+        if (error) {
+          console.error('Error updating project:', {
+            message: error.message,
+            details: error.details,
+            hint: error.hint,
+            code: error.code
+          });
+          throw new Error(`Database error: ${error.message}`);
+        }
+
+        console.log(`✅ Successfully updated project: ${data?.title || id}`);
+        return data;
+      } catch (error) {
+        lastError = error;
+
+        if (error instanceof Error && error.message.includes('Database error:')) {
+          throw error; // Don't retry database errors
+        }
+
+        if (attempt < maxRetries - 1) {
+          console.warn(`Update attempt ${attempt + 1} failed, retrying...`);
+          await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1 second before retry
+          continue;
+        }
       }
-      console.error('Supabase connection error:', error);
-      throw new Error(`Connection failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
     }
+
+    console.error('Supabase connection error after retries:', lastError);
+    throw new Error(`Connection failed: ${lastError instanceof Error ? lastError.message : 'Unknown error'}`);
   },
 
   // Delete a project
