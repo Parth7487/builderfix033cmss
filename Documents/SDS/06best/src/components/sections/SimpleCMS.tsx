@@ -738,10 +738,13 @@ export const SimpleCMS = () => {
 
     try {
       setIsLoading(true);
+      console.log('💾 Saving project:', editingProject.title);
+
       const existingIndex = projects.findIndex(p => p.id === editingProject.id);
 
       if (existingIndex >= 0) {
         // Update existing project
+        console.log('📝 Updating existing project with ID:', editingProject.id);
         const updated = await portfolioService.update(editingProject.id, {
           ...editingProject,
           updated_at: new Date().toISOString()
