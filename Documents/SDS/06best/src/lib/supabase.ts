@@ -172,13 +172,7 @@ export const portfolioService = {
           .single();
 
         if (error) {
-          // Safely extract error info without consuming response streams
-          const errorInfo = {
-            message: error?.message || 'Unknown error',
-            code: error?.code || 'UNKNOWN',
-            details: error?.details || null,
-            hint: error?.hint || null
-          };
+          const errorInfo = safeExtractError(error);
           console.error('Error updating project:', errorInfo);
           throw new Error(`Database error: ${errorInfo.message}`);
         }
