@@ -176,7 +176,7 @@ export const portfolioService = {
       try {
         const { data, error } = await supabase
           .from('portfolio_projects')
-          .update({ ...updates, updated_at: new Date().toISOString() })
+          .update(cleanUpdates)
           .eq('id', id)
           .select()
           .single();
