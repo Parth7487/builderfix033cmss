@@ -703,11 +703,21 @@ export const SimpleCMS = () => {
 
   // Save projects to Supabase
   const saveProjects = useCallback(async (newProjects: PortfolioProject[]) => {
+    // Update local state
     setProjects(newProjects);
+
     // Always update localStorage as backup
     localStorage.setItem("portfolio_projects_backup", JSON.stringify(newProjects));
+
+    // Update sync time
     setLastSyncTime(new Date().toLocaleTimeString());
-    toast.success("Projects saved to database!");
+
+    // Force a re-render by updating state again after a brief delay
+    setTimeout(() => {
+      setProjects([...newProjects]);
+    }, 100);
+
+    toast.success(`✅ Projects saved! (${newProjects.length} total)`);
   }, []);
 
   // Create new project
