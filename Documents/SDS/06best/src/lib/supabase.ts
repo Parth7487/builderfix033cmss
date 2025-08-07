@@ -180,7 +180,14 @@ export const portfolioService = {
           .single();
 
         if (error) {
-          console.error('Error updating project:', String(error));
+          console.error('Error updating project:', error);
+
+          // Check for specific error conditions without accessing response body
+          const errorStr = String(error);
+          if (errorStr.includes('0 rows') || errorStr.includes('single JSON object')) {
+            throw new Error(`Project with ID ${id} not found in database. Use create instead of update.`);
+          }
+
           throw new Error(`Database error: Update failed`);
         }
 
