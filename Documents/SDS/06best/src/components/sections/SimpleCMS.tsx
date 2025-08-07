@@ -23,6 +23,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import OptimizedImage from "@/components/OptimizedImage";
 import { toast } from "sonner";
+import RealtimeIndicator from "../RealtimeIndicator";
 import { portfolioService, type PortfolioProject as SupabaseProject } from "@/lib/supabase";
 
 interface PortfolioProject {
@@ -1247,6 +1248,9 @@ export const SimpleCMS = () => {
           </div>
         )}
       </div>
+
+      {/* Real-time sync indicator */}
+      <RealtimeIndicator />
     </div>
   );
 };
