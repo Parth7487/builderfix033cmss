@@ -607,8 +607,10 @@ export const SimpleCMS = () => {
 
     if (supabaseAvailable) {
       try {
-        // Try to load from Supabase first
+        console.log('🔄 Loading projects from Supabase...');
         const supabaseProjects = await portfolioService.getAll();
+        console.log(`📊 Found ${supabaseProjects.length} projects in database`);
+
         if (supabaseProjects.length > 0) {
           setProjects(supabaseProjects);
           setLastSyncTime(new Date().toLocaleTimeString());
@@ -616,9 +618,9 @@ export const SimpleCMS = () => {
           localStorage.setItem("portfolio_projects_backup", JSON.stringify(supabaseProjects));
           toast.success(`Loaded ${supabaseProjects.length} projects from database`);
         } else {
-          // No projects in database, load defaults
-          setProjects(DEFAULT_PROJECTS);
-          toast.info("Database is empty, loaded default projects");
+          // Database is empty, but we're connected - show empty state
+          setProjects([]);
+          toast.info("Database is connected but empty. Add projects to get started.");
         }
       } catch (error) {
         console.error("Error loading projects:", error);
@@ -626,6 +628,7 @@ export const SimpleCMS = () => {
         await loadFromLocalStorage();
       }
     } else {
+      console.log('❌ Supabase not available, loading from localStorage');
       await loadFromLocalStorage();
     }
 
