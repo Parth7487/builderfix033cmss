@@ -769,7 +769,14 @@ export const SimpleCMS = () => {
         if (updated) {
           const newProjects = [...projects];
           newProjects[existingIndex] = updated;
+
+          // Update local state immediately
+          setProjects(newProjects);
+
+          // Then save to trigger sync
           await saveProjects(newProjects);
+
+          console.log('✅ Project updated successfully:', updated.title);
         }
       } else {
         // Create new project
