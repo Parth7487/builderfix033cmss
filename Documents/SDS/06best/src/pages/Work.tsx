@@ -768,12 +768,25 @@ const Work = () => {
       }
     };
 
+    // Listen for manual updates from CMS
+    const handlePortfolioUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      console.log('🎯 Cross-page update received:', customEvent.detail);
+      localStorage.removeItem("portfolio_cache");
+      loadProjects(true);
+      toast.success('Portfolio updated!', {
+        description: `${customEvent.detail.type === 'create' ? 'Project added' : 'Project updated'} from CMS`
+      });
+    };
+
     window.addEventListener('keydown', handleKeyPress);
+    window.addEventListener('portfolioUpdated', handlePortfolioUpdate);
 
     return () => {
       supabaseUnsubscribe();
       localStorageUnsubscribe();
       window.removeEventListener('keydown', handleKeyPress);
+      window.removeEventListener('portfolioUpdated', handlePortfolioUpdate);
     };
   }, [loadProjects, refreshData]);
 
