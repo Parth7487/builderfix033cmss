@@ -184,15 +184,8 @@ export const portfolioService = {
           .single();
 
         if (error) {
-          console.error('Error updating project:', error);
-          const errorMessage = error?.message || error?.details || 'Update failed';
-
-          // If project doesn't exist (0 rows), suggest using create instead
-          if (errorMessage.includes('0 rows') || errorMessage.includes('single JSON object')) {
-            throw new Error(`Project with ID ${id} not found in database. Use create instead of update.`);
-          }
-
-          throw new Error(`Database error: ${errorMessage}`);
+          console.error('Error updating project:', String(error));
+          throw new Error(`Database error: Update failed`);
         }
 
         console.log(`✅ Successfully updated project: ${data?.title || id}`);
