@@ -829,6 +829,11 @@ export const SimpleCMS = () => {
             loadProjects();
           }, 100);
 
+          // Trigger cross-page update
+          window.dispatchEvent(new CustomEvent('portfolioUpdated', {
+            detail: { type: 'update', project: updated }
+          }));
+
           console.log('✅ Project updated successfully:', updated.title);
           toast.success('Project updated successfully!', {
             description: 'Changes saved to database'
