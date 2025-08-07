@@ -813,8 +813,11 @@ export const SimpleCMS = () => {
           updated_at: new Date().toISOString()
         };
 
+        console.log('🔄 Updating project in database:', cleanProjectData.title);
         const updated = await portfolioService.update(editingProject.id, cleanProjectData);
+
         if (updated) {
+          console.log('✅ Database update successful, updating local state...');
           const newProjects = [...projects];
           newProjects[existingIndex] = updated;
 
@@ -823,22 +826,28 @@ export const SimpleCMS = () => {
 
           // Clear cache and trigger immediate sync
           localStorage.removeItem("portfolio_cache");
+          console.log('🗑️ Cache cleared, saving projects...');
           await saveProjects(newProjects);
 
           // Force reload to ensure fresh data
           setTimeout(() => {
+            console.log('🔄 Force reloading projects...');
             loadProjects();
           }, 100);
 
           // Trigger cross-page update
+          console.log('📡 Triggering cross-page update...');
           window.dispatchEvent(new CustomEvent('portfolioUpdated', {
             detail: { type: 'update', project: updated }
           }));
 
           console.log('✅ Project updated successfully:', updated.title);
           toast.success('Project updated successfully!', {
-            description: 'Changes saved to database'
+            description: `${updated.title} saved to database`
           });
+        } else {
+          console.error('❌ Database update returned null/undefined');
+          toast.error('Failed to update in database');
         }
       } else {
         // Create new project
