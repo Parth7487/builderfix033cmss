@@ -909,6 +909,11 @@ export const SimpleCMS = () => {
                   Last sync: {lastSyncTime}
                 </div>
               )}
+              {!isOnline && (
+                <div className="text-xs text-red-400 bg-red-500/10 px-2 py-1 rounded">
+                  Changes saved locally only
+                </div>
+              )}
             </div>
           </div>
 
