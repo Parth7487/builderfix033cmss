@@ -136,9 +136,10 @@ export const portfolioService = {
         .single();
 
       if (error) {
-        const errorInfo = safeExtractError(error);
-        console.error('Error creating project:', errorInfo);
-        throw new Error(`Database error: ${errorInfo.message}`);
+        console.error('Error creating project:', error);
+        // Avoid reading response body multiple times by using a simple message
+        const errorMessage = error?.message || error?.details || 'Create failed';
+        throw new Error(`Database error: ${errorMessage}`);
       }
 
       console.log(`✅ Successfully created project: ${data?.title}`);
