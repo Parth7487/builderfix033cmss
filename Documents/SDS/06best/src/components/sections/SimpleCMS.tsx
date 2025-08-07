@@ -811,9 +811,15 @@ export const SimpleCMS = () => {
         }
       }
 
+      // Clear editing state and show success
       setIsEditing(false);
       setEditingProject(null);
       setIsOnline(true);
+
+      // Force a refresh to ensure UI is in sync
+      setTimeout(() => {
+        loadProjects();
+      }, 500);
     } catch (error) {
       console.error('Error saving project:', error);
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
