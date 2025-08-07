@@ -1243,8 +1243,14 @@ export const SimpleCMS = () => {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => editProject(project)}
-                      className="h-8 w-8 p-0"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log('🖱️ Edit button clicked!');
+                        editProject(project);
+                      }}
+                      className="h-8 w-8 p-0 hover:bg-beige/20"
+                      title={`Edit ${project.title}`}
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
