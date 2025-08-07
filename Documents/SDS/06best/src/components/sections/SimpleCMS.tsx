@@ -782,7 +782,15 @@ export const SimpleCMS = () => {
         // Create new project
         const created = await portfolioService.create(editingProject);
         if (created) {
-          await saveProjects([...projects, created]);
+          const newProjects = [...projects, created];
+
+          // Update local state immediately
+          setProjects(newProjects);
+
+          // Then save to trigger sync
+          await saveProjects(newProjects);
+
+          console.log('✅ Project created successfully:', created.title);
         }
       }
 
