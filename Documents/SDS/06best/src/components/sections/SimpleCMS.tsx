@@ -843,10 +843,19 @@ export const SimpleCMS = () => {
           // Update local state immediately
           setProjects(newProjects);
 
-          // Then save to trigger sync
+          // Clear cache and trigger immediate sync
+          localStorage.removeItem("portfolio_cache");
           await saveProjects(newProjects);
 
+          // Force reload to ensure fresh data
+          setTimeout(() => {
+            loadProjects();
+          }, 100);
+
           console.log('✅ Project created successfully:', created.title);
+          toast.success('Project created successfully!', {
+            description: 'Added to database'
+          });
         }
       }
 
