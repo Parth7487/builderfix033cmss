@@ -687,8 +687,15 @@ export const SimpleCMS = () => {
 
     // Set up real-time subscription
     const unsubscribe = portfolioService.subscribeToChanges((payload) => {
-      console.log('Real-time update:', payload);
-      loadProjects(); // Refresh data on changes
+      console.log('📡 Real-time update received:', payload);
+
+      // Refresh data on changes
+      loadProjects();
+
+      // Show notification
+      toast.info('Portfolio updated!', {
+        description: 'Data refreshed from database'
+      });
     });
 
     return unsubscribe;
