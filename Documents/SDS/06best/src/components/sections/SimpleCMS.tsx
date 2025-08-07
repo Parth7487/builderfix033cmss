@@ -924,6 +924,37 @@ export const SimpleCMS = () => {
   return (
     <div className="min-h-screen bg-black text-white p-6">
       <div className="max-w-7xl mx-auto">
+        {/* Offline Banner */}
+        {!isOnline && (
+          <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 mb-6">
+            <div className="flex items-start gap-3">
+              <WifiOff className="w-5 h-5 text-red-400 mt-0.5" />
+              <div>
+                <h3 className="text-red-400 font-medium mb-2">Database Connection Lost</h3>
+                <p className="text-gray-400 text-sm mb-3">
+                  Your changes are being saved locally. To sync with the database:
+                </p>
+                <div className="space-y-1 text-xs text-gray-500">
+                  <div>• Check your internet connection</div>
+                  <div>• Click "Test Connection" to retry</div>
+                  <div>• Environment variables may be missing in production</div>
+                </div>
+                <div className="mt-3">
+                  <Button
+                    onClick={testConnection}
+                    size="sm"
+                    className="bg-red-500 hover:bg-red-600 text-white"
+                    disabled={isLoading}
+                  >
+                    <Wifi className="w-4 h-4 mr-2" />
+                    Retry Connection
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
