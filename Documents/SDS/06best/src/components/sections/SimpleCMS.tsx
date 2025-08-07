@@ -607,8 +607,10 @@ export const SimpleCMS = () => {
 
     if (supabaseAvailable) {
       try {
-        // Try to load from Supabase first
+        console.log('🔄 Loading projects from Supabase...');
         const supabaseProjects = await portfolioService.getAll();
+        console.log(`📊 Found ${supabaseProjects.length} projects in database`);
+
         if (supabaseProjects.length > 0) {
           setProjects(supabaseProjects);
           setLastSyncTime(new Date().toLocaleTimeString());
@@ -616,9 +618,9 @@ export const SimpleCMS = () => {
           localStorage.setItem("portfolio_projects_backup", JSON.stringify(supabaseProjects));
           toast.success(`Loaded ${supabaseProjects.length} projects from database`);
         } else {
-          // No projects in database, load defaults
-          setProjects(DEFAULT_PROJECTS);
-          toast.info("Database is empty, loaded default projects");
+          // Database is empty, but we're connected - show empty state
+          setProjects([]);
+          toast.info("Database is connected but empty. Add projects to get started.");
         }
       } catch (error) {
         console.error("Error loading projects:", error);
@@ -626,6 +628,7 @@ export const SimpleCMS = () => {
         await loadFromLocalStorage();
       }
     } else {
+      console.log('❌ Supabase not available, loading from localStorage');
       await loadFromLocalStorage();
     }
 
@@ -687,20 +690,109 @@ export const SimpleCMS = () => {
 
     // Set up real-time subscription
     const unsubscribe = portfolioService.subscribeToChanges((payload) => {
-      console.log('Real-time update:', payload);
-      loadProjects(); // Refresh data on changes
+      console.log('📡 Real-time update received:', payload);
+
+      // Refresh data on changes
+      loadProjects();
+
+      // Show notification
+      toast.info('Portfolio updated!', {
+        description: 'Data refreshed from database'
+      });
     });
 
     return unsubscribe;
   }, [loadProjects, isOnline]);
 
+  // Test database connection
+  const testConnection = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      toast.info('🔍 Testing database connection...');
+
+      // Try to fetch a single project
+      const testProjects = await portfolioService.getAll();
+
+      if (testProjects.length > 0) {
+        setIsOnline(true);
+        toast.success(`✅ Database connected! Found ${testProjects.length} projects`);
+
+        // Reload projects to sync
+        await loadProjects();
+      } else {
+        throw new Error('No projects found in database');
+      }
+    } catch (error) {
+      console.error('Connection test failed:', error);
+      setIsOnline(false);
+      toast.error('❌ Database connection failed. Using offline mode.');
+
+      // Load from cache
+      await loadFromLocalStorage();
+    } finally {
+      setIsLoading(false);
+    }
+  }, [loadProjects]);
+
+  // Sync local projects to database
+  const syncLocalToDatabase = useCallback(async () => {
+    if (!isOnline) {
+      toast.error('❌ Database not connected');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      console.log('🔄 Syncing local projects to database...');
+      let syncedCount = 0;
+
+      for (const project of projects) {
+        try {
+          // Try to update first (this will fail if project doesn't exist)
+          await portfolioService.update(project.id, project);
+          console.log(`✅ Updated existing project: ${project.title}`);
+        } catch (error) {
+          // If update fails, try to create as new project
+          try {
+            console.log(`➕ Creating new project: ${project.title}`);
+            const { id, created_at, updated_at, ...projectData } = project;
+            const created = await portfolioService.create(projectData);
+            if (created) {
+              syncedCount++;
+            }
+          } catch (createError) {
+            console.error(`Failed to sync ${project.title}:`, createError);
+          }
+        }
+      }
+
+      toast.success(`✅ Synced ${syncedCount} new projects to database`);
+      await loadProjects(); // Reload to get fresh data with correct IDs
+    } catch (error) {
+      console.error('Error syncing to database:', error);
+      toast.error('❌ Failed to sync projects');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [projects, isOnline, loadProjects]);
+
   // Save projects to Supabase
   const saveProjects = useCallback(async (newProjects: PortfolioProject[]) => {
+    // Update local state
     setProjects(newProjects);
+
     // Always update localStorage as backup
     localStorage.setItem("portfolio_projects_backup", JSON.stringify(newProjects));
+
+    // Update sync time
     setLastSyncTime(new Date().toLocaleTimeString());
-    toast.success("Projects saved to database!");
+
+    // Force a re-render by updating state again after a brief delay
+    setTimeout(() => {
+      setProjects([...newProjects]);
+    }, 100);
+
+    toast.success(`✅ Projects saved! (${newProjects.length} total)`);
   }, []);
 
   // Create new project
@@ -728,8 +820,14 @@ export const SimpleCMS = () => {
 
   // Edit project
   const editProject = (project: PortfolioProject) => {
+    console.log('🖊️ Edit button clicked for project:', project.title);
+    console.log('📄 Project data:', project);
+
     setEditingProject({ ...project });
     setIsEditing(true);
+
+    console.log('✅ Edit modal should now be open');
+    toast.info(`Editing: ${project.title}`);
   };
 
   // Save project to Supabase
@@ -738,33 +836,173 @@ export const SimpleCMS = () => {
 
     try {
       setIsLoading(true);
+      console.log('💾 Saving project:', editingProject.title);
+
       const existingIndex = projects.findIndex(p => p.id === editingProject.id);
 
       if (existingIndex >= 0) {
         // Update existing project
-        const updated = await portfolioService.update(editingProject.id, {
-          ...editingProject,
+        console.log('📝 Updating existing project with ID:', editingProject.id);
+
+        // Create a clean copy of the project data, ensuring all required fields
+        const { id, created_at, updated_at, ...projectData } = editingProject;
+
+        // Ensure required fields are present and valid
+        const cleanProjectData = {
+          ...projectData,
+          title: projectData.title || 'Untitled Project',
+          brand: projectData.brand || 'Unknown Brand',
+          description: projectData.description || '',
+          category: projectData.category || 'Uncategorized',
+          tags: Array.isArray(projectData.tags) ? projectData.tags : [],
+          tech: Array.isArray(projectData.tech) ? projectData.tech : [],
+          image: projectData.image || '',
+          live_url: projectData.live_url || '',
+          status: projectData.status || 'draft',
+          featured: Boolean(projectData.featured),
+          has_video: Boolean(projectData.has_video),
           updated_at: new Date().toISOString()
-        });
-        if (updated) {
-          const newProjects = [...projects];
-          newProjects[existingIndex] = updated;
-          await saveProjects(newProjects);
+        };
+
+        try {
+          console.log('🔄 Updating project in database:', cleanProjectData.title);
+          const updated = await portfolioService.update(editingProject.id, cleanProjectData);
+
+          if (updated) {
+            console.log('✅ Database update successful, updating local state...');
+            const newProjects = [...projects];
+            newProjects[existingIndex] = updated;
+
+            // Update local state immediately
+            setProjects(newProjects);
+
+            // Clear cache and trigger immediate sync
+            localStorage.removeItem("portfolio_cache");
+            console.log('🗑️ Cache cleared, saving projects...');
+            await saveProjects(newProjects);
+
+            // Force reload to ensure fresh data
+            setTimeout(() => {
+              console.log('🔄 Force reloading projects...');
+              loadProjects();
+            }, 100);
+
+            // Trigger cross-page update
+            console.log('📡 Triggering cross-page update...');
+            window.dispatchEvent(new CustomEvent('portfolioUpdated', {
+              detail: { type: 'update', project: updated }
+            }));
+
+            console.log('✅ Project updated successfully:', updated.title);
+            toast.success('Project updated successfully!', {
+              description: `${updated.title} saved to database`
+            });
+          } else {
+            console.error('❌ Database update returned null/undefined');
+            toast.error('Failed to update in database');
+          }
+        } catch (updateError) {
+          // If update fails because project doesn't exist, create it as new
+          if (updateError instanceof Error && updateError.message.includes('not found in database')) {
+            console.log('🔄 Project not found, creating as new project:', cleanProjectData.title);
+
+            const { id, created_at, updated_at, ...projectDataForCreate } = cleanProjectData;
+            const created = await portfolioService.create(projectDataForCreate);
+
+            if (created) {
+              console.log('✅ Project created successfully:', created.title);
+              const newProjects = [...projects];
+              newProjects[existingIndex] = created;
+
+              // Update local state immediately
+              setProjects(newProjects);
+
+              // Clear cache and trigger immediate sync
+              localStorage.removeItem("portfolio_cache");
+              await saveProjects(newProjects);
+
+              // Force reload to ensure fresh data
+              setTimeout(() => {
+                loadProjects();
+              }, 100);
+
+              // Trigger cross-page update
+              window.dispatchEvent(new CustomEvent('portfolioUpdated', {
+                detail: { type: 'create', project: created }
+              }));
+
+              toast.success('Project created successfully!', {
+                description: `${created.title} added to database`
+              });
+            }
+          } else {
+            throw updateError; // Re-throw if it's a different error
+          }
         }
       } else {
         // Create new project
         const created = await portfolioService.create(editingProject);
         if (created) {
-          await saveProjects([...projects, created]);
+          const newProjects = [...projects, created];
+
+          // Update local state immediately
+          setProjects(newProjects);
+
+          // Clear cache and trigger immediate sync
+          localStorage.removeItem("portfolio_cache");
+          await saveProjects(newProjects);
+
+          // Force reload to ensure fresh data
+          setTimeout(() => {
+            loadProjects();
+          }, 100);
+
+          // Trigger cross-page update
+          window.dispatchEvent(new CustomEvent('portfolioUpdated', {
+            detail: { type: 'create', project: created }
+          }));
+
+          console.log('✅ Project created successfully:', created.title);
+          toast.success('Project created successfully!', {
+            description: 'Added to database'
+          });
         }
       }
 
+      // Clear editing state and show success
       setIsEditing(false);
       setEditingProject(null);
       setIsOnline(true);
+
+      // Force a refresh to ensure UI is in sync
+      setTimeout(() => {
+        loadProjects();
+      }, 500);
     } catch (error) {
       console.error('Error saving project:', error);
-      toast.error('Failed to save to database. Saved locally.');
+      const errorMessage = error instanceof Error ? error.message : String(error);
+
+      // Extract meaningful error message
+      let displayMessage = 'Failed to save to database';
+      if (errorMessage.includes('Database error:')) {
+        displayMessage = errorMessage.replace('Database error: ', '');
+      } else if (errorMessage.includes('Connection failed:')) {
+        displayMessage = 'Connection failed';
+      } else if (errorMessage.includes('body stream already read')) {
+        displayMessage = 'Database connection issue - please try again';
+      }
+
+      toast.error(displayMessage, {
+        description: 'Changes saved locally as backup',
+        action: {
+          label: 'Retry',
+          onClick: () => {
+            console.log('🔄 Retrying save operation...');
+            saveProject();
+          }
+        }
+      });
+
       setIsOnline(false);
       // Fallback to local save
       const updatedProject = {
@@ -827,6 +1065,37 @@ export const SimpleCMS = () => {
   return (
     <div className="min-h-screen bg-black text-white p-6">
       <div className="max-w-7xl mx-auto">
+        {/* Offline Banner */}
+        {!isOnline && (
+          <div className="bg-red-500/10 border border-red-500/20 rounded-lg p-4 mb-6">
+            <div className="flex items-start gap-3">
+              <WifiOff className="w-5 h-5 text-red-400 mt-0.5" />
+              <div>
+                <h3 className="text-red-400 font-medium mb-2">Database Connection Lost</h3>
+                <p className="text-gray-400 text-sm mb-3">
+                  Your changes are being saved locally. To sync with the database:
+                </p>
+                <div className="space-y-1 text-xs text-gray-500">
+                  <div>• Check your internet connection</div>
+                  <div>• Click "Test Connection" to retry</div>
+                  <div>• Environment variables may be missing in production</div>
+                </div>
+                <div className="mt-3">
+                  <Button
+                    onClick={testConnection}
+                    size="sm"
+                    className="bg-red-500 hover:bg-red-600 text-white"
+                    disabled={isLoading}
+                  >
+                    <Wifi className="w-4 h-4 mr-2" />
+                    Retry Connection
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div>
@@ -842,18 +1111,67 @@ export const SimpleCMS = () => {
                   Last sync: {lastSyncTime}
                 </div>
               )}
+              {!isOnline && (
+                <div className="text-xs text-red-400 bg-red-500/10 px-2 py-1 rounded">
+                  Changes saved locally only
+                </div>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-4">
+            {!isOnline && (
+              <Button
+                onClick={testConnection}
+                variant="outline"
+                className="border-red-400/20 text-red-400 hover:bg-red-400/10"
+                disabled={isLoading}
+              >
+                <Wifi className="w-4 h-4 mr-2" />
+                Test Connection
+              </Button>
+            )}
             <Button
-              onClick={loadProjects}
+              onClick={async () => {
+                localStorage.removeItem("portfolio_cache");
+                localStorage.removeItem("portfolio_projects_backup");
+                toast.info('🔄 Force syncing from database...', {
+                  description: 'Clearing all cache and fetching fresh data'
+                });
+                await loadProjects();
+              }}
               variant="outline"
-              className="border-beige/20 text-beige hover:bg-beige/10"
+              className="border-blue-400/20 text-blue-400 hover:bg-blue-400/10"
               disabled={isLoading}
             >
               <Database className="w-4 h-4 mr-2" />
-              {isLoading ? 'Syncing...' : 'Sync'}
+              {isLoading ? 'Syncing...' : 'Load from DB'}
+            </Button>
+
+            <Button
+              onClick={syncLocalToDatabase}
+              variant="outline"
+              className="border-green-400/20 text-green-400 hover:bg-green-400/10"
+              disabled={isLoading || !isOnline}
+            >
+              <Database className="w-4 h-4 mr-2" />
+              {isLoading ? 'Syncing...' : 'Push to DB'}
+            </Button>
+
+            <Button
+              onClick={async () => {
+                // Clear everything and force reload from database
+                localStorage.clear();
+                setProjects([]);
+                toast.info('🗑️ Cleared all local data, reloading from database...');
+                await loadProjects();
+              }}
+              variant="outline"
+              className="border-red-400/20 text-red-400 hover:bg-red-400/10"
+              disabled={isLoading}
+            >
+              <Database className="w-4 h-4 mr-2" />
+              Reset & Reload
             </Button>
             <Button onClick={createProject} className="bg-beige text-black hover:bg-beige/90">
               <Plus className="w-4 h-4 mr-2" />
@@ -925,8 +1243,14 @@ export const SimpleCMS = () => {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => editProject(project)}
-                      className="h-8 w-8 p-0"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        console.log('🖱️ Edit button clicked!');
+                        editProject(project);
+                      }}
+                      className="h-8 w-8 p-0 hover:bg-beige/20"
+                      title={`Edit ${project.title}`}
                     >
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -975,6 +1299,7 @@ export const SimpleCMS = () => {
         </div>
 
         {/* Edit Modal */}
+        {console.log('🔍 Modal render check - isEditing:', isEditing, 'editingProject:', editingProject)}
         {isEditing && editingProject && (
           <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
             <div className="bg-charcoal rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">

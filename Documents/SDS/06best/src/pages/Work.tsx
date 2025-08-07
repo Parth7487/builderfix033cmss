@@ -647,12 +647,14 @@ const Work = () => {
         if (showNotification) {
           toast.success(`Portfolio updated! Loaded ${convertedProjects.length} projects from database`);
         }
+        console.log(`✅ Successfully loaded ${convertedProjects.length} projects from Supabase`);
         return;
       }
     } catch (error) {
       console.error('Error loading from Supabase:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown database error';
       if (showNotification) {
-        toast.error('Database unavailable, using cached data');
+        toast.error(`Database error: ${errorMessage}. Using cached data.`);
       }
     }
 
@@ -707,6 +709,28 @@ const Work = () => {
     }
   }, []);
 
+  // Manual refresh function with enhanced Supabase pull
+  const refreshData = useCallback(async () => {
+    setIsUsingCMS(false); // Reset to show loading state
+    toast.info("🔄 Pulling fresh data from Supabase...");
+
+    try {
+      // Clear cache first to force fresh fetch
+      localStorage.removeItem("portfolio_cache");
+
+      // Force reload from Supabase
+      await loadProjects(true);
+
+      // Update timestamp
+      setLastUpdated(new Date().toISOString());
+
+      toast.success("✅ Portfolio refreshed with latest data!");
+    } catch (error) {
+      console.error('Refresh error:', error);
+      toast.error("❌ Failed to refresh data from Supabase");
+    }
+  }, [loadProjects]);
+
   // Load projects from Supabase/CMS data with real-time updates
   useEffect(() => {
     // Set default projects immediately for instant render
@@ -716,9 +740,18 @@ const Work = () => {
     loadProjects(false);
 
     // Set up Supabase real-time subscription
-    const supabaseUnsubscribe = portfolioService.subscribeToChanges(() => {
-      console.log('Supabase change detected, reloading projects...');
+    const supabaseUnsubscribe = portfolioService.subscribeToChanges((payload) => {
+      console.log('📡 Supabase change detected, reloading projects...', payload);
+
+      // Clear cache first for fresh data
+      localStorage.removeItem("portfolio_cache");
+
+      // Reload with notification
       loadProjects(true);
+
+      toast.info('Portfolio updated from CMS!', {
+        description: 'Your changes are now live'
+      });
     });
 
     // Listen for localStorage updates from CMS (fallback)
@@ -727,17 +760,35 @@ const Work = () => {
       loadProjects(true);
     });
 
+    // Add keyboard shortcut for refresh (Ctrl/Cmd + R)
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'r' && e.shiftKey) {
+        e.preventDefault();
+        refreshData();
+      }
+    };
+
+    // Listen for manual updates from CMS
+    const handlePortfolioUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      console.log('🎯 Cross-page update received:', customEvent.detail);
+      localStorage.removeItem("portfolio_cache");
+      loadProjects(true);
+      toast.success('Portfolio updated!', {
+        description: `${customEvent.detail.type === 'create' ? 'Project added' : 'Project updated'} from CMS`
+      });
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    window.addEventListener('portfolioUpdated', handlePortfolioUpdate);
+
     return () => {
       supabaseUnsubscribe();
       localStorageUnsubscribe();
+      window.removeEventListener('keydown', handleKeyPress);
+      window.removeEventListener('portfolioUpdated', handlePortfolioUpdate);
     };
-  }, [loadProjects]);
-
-  // Manual refresh function
-  const refreshData = () => {
-    loadProjects(true);
-    toast.info("Refreshing portfolio data...");
-  };
+  }, [loadProjects, refreshData]);
 
   // Dynamic categories based on actual projects
   const categories = useMemo(() => {
@@ -823,21 +874,24 @@ const Work = () => {
                   }`}
                 ></div>
                 <div className="flex flex-col">
-                  <span className="text-gray-300 font-medium">
-                    {isUsingCMS ? "CMS Active" : "Default Mode"}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-gray-300 font-medium">
+                      {isUsingCMS ? "Supabase Live" : "Default Mode"}
+                    </span>
+                    <span className="text-green-400 text-xs">v7.0.6</span>
+                  </div>
                   <span className="text-gray-500 text-xs">
-                    {portfolioProjects.length} projects
+                    {portfolioProjects.length} projects • {new Date(lastUpdated).toLocaleTimeString()}
                   </span>
                 </div>
               </div>
 
               <button
                 onClick={refreshData}
-                className="p-2 text-gray-500 hover:text-beige bg-black/60 backdrop-blur-md rounded-lg border border-white/10 hover:border-beige/30 transition-all duration-300"
-                title="Refresh Portfolio Data"
+                className="p-2 text-gray-500 hover:text-beige bg-black/60 backdrop-blur-md rounded-lg border border-white/10 hover:border-beige/30 transition-all duration-300 group"
+                title="Refresh Portfolio Data (Ctrl+Shift+R)"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className="w-4 h-4 group-hover:rotate-180 transition-transform duration-300" />
               </button>
             </div>
 
