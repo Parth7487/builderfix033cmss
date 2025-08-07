@@ -687,7 +687,7 @@ export const SimpleCMS = () => {
 
     // Set up real-time subscription
     const unsubscribe = portfolioService.subscribeToChanges((payload) => {
-      console.log('��� Real-time update received:', payload);
+      console.log('📡 Real-time update received:', payload);
 
       // Refresh data on changes
       loadProjects();
@@ -948,6 +948,17 @@ export const SimpleCMS = () => {
           </div>
 
           <div className="flex items-center gap-4">
+            {!isOnline && (
+              <Button
+                onClick={testConnection}
+                variant="outline"
+                className="border-red-400/20 text-red-400 hover:bg-red-400/10"
+                disabled={isLoading}
+              >
+                <Wifi className="w-4 h-4 mr-2" />
+                Test Connection
+              </Button>
+            )}
             <Button
               onClick={() => {
                 toast.info('🔄 Refreshing from database...');
