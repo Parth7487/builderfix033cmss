@@ -740,9 +740,18 @@ const Work = () => {
     loadProjects(false);
 
     // Set up Supabase real-time subscription
-    const supabaseUnsubscribe = portfolioService.subscribeToChanges(() => {
-      console.log('Supabase change detected, reloading projects...');
+    const supabaseUnsubscribe = portfolioService.subscribeToChanges((payload) => {
+      console.log('📡 Supabase change detected, reloading projects...', payload);
+
+      // Clear cache first for fresh data
+      localStorage.removeItem("portfolio_cache");
+
+      // Reload with notification
       loadProjects(true);
+
+      toast.info('Portfolio updated from CMS!', {
+        description: 'Your changes are now live'
+      });
     });
 
     // Listen for localStorage updates from CMS (fallback)
