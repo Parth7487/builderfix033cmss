@@ -820,8 +820,14 @@ export const SimpleCMS = () => {
 
   // Edit project
   const editProject = (project: PortfolioProject) => {
+    console.log('🖊️ Edit button clicked for project:', project.title);
+    console.log('📄 Project data:', project);
+
     setEditingProject({ ...project });
     setIsEditing(true);
+
+    console.log('✅ Edit modal should now be open');
+    toast.info(`Editing: ${project.title}`);
   };
 
   // Save project to Supabase
