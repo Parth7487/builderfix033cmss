@@ -903,7 +903,14 @@ export const SimpleCMS = () => {
       }
 
       toast.error(displayMessage, {
-        description: 'Changes saved locally as backup'
+        description: 'Changes saved locally as backup',
+        action: {
+          label: 'Retry',
+          onClick: () => {
+            console.log('🔄 Retrying save operation...');
+            saveProject();
+          }
+        }
       });
 
       setIsOnline(false);
