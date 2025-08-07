@@ -687,7 +687,7 @@ export const SimpleCMS = () => {
 
     // Set up real-time subscription
     const unsubscribe = portfolioService.subscribeToChanges((payload) => {
-      console.log('📡 Real-time update received:', payload);
+      console.log('��� Real-time update received:', payload);
 
       // Refresh data on changes
       loadProjects();
@@ -700,6 +700,36 @@ export const SimpleCMS = () => {
 
     return unsubscribe;
   }, [loadProjects, isOnline]);
+
+  // Test database connection
+  const testConnection = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      toast.info('🔍 Testing database connection...');
+
+      // Try to fetch a single project
+      const testProjects = await portfolioService.getAll();
+
+      if (testProjects.length > 0) {
+        setIsOnline(true);
+        toast.success(`✅ Database connected! Found ${testProjects.length} projects`);
+
+        // Reload projects to sync
+        await loadProjects();
+      } else {
+        throw new Error('No projects found in database');
+      }
+    } catch (error) {
+      console.error('Connection test failed:', error);
+      setIsOnline(false);
+      toast.error('❌ Database connection failed. Using offline mode.');
+
+      // Load from cache
+      await loadFromLocalStorage();
+    } finally {
+      setIsLoading(false);
+    }
+  }, [loadProjects]);
 
   // Save projects to Supabase
   const saveProjects = useCallback(async (newProjects: PortfolioProject[]) => {
