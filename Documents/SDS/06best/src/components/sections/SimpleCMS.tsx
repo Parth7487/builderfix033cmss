@@ -734,6 +734,48 @@ export const SimpleCMS = () => {
     }
   }, [loadProjects]);
 
+  // Sync local projects to database
+  const syncLocalToDatabase = useCallback(async () => {
+    if (!isOnline) {
+      toast.error('❌ Database not connected');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      console.log('🔄 Syncing local projects to database...');
+      let syncedCount = 0;
+
+      for (const project of projects) {
+        try {
+          // Try to update first (this will fail if project doesn't exist)
+          await portfolioService.update(project.id, project);
+          console.log(`✅ Updated existing project: ${project.title}`);
+        } catch (error) {
+          // If update fails because project doesn't exist, create it
+          if (error instanceof Error && error.message.includes('not found in database')) {
+            console.log(`➕ Creating new project: ${project.title}`);
+            const { id, created_at, updated_at, ...projectData } = project;
+            const created = await portfolioService.create(projectData);
+            if (created) {
+              syncedCount++;
+            }
+          } else {
+            console.error(`Failed to sync ${project.title}:`, error);
+          }
+        }
+      }
+
+      toast.success(`✅ Synced ${syncedCount} new projects to database`);
+      await loadProjects(); // Reload to get fresh data with correct IDs
+    } catch (error) {
+      console.error('Error syncing to database:', error);
+      toast.error('❌ Failed to sync projects');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [projects, isOnline, loadProjects]);
+
   // Save projects to Supabase
   const saveProjects = useCallback(async (newProjects: PortfolioProject[]) => {
     // Update local state
