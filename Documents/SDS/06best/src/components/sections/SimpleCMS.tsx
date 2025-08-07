@@ -809,7 +809,8 @@ export const SimpleCMS = () => {
           live_url: projectData.live_url || '',
           status: projectData.status || 'draft',
           featured: Boolean(projectData.featured),
-          has_video: Boolean(projectData.has_video)
+          has_video: Boolean(projectData.has_video),
+          updated_at: new Date().toISOString()
         };
 
         const updated = await portfolioService.update(editingProject.id, cleanProjectData);
