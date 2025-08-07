@@ -1100,7 +1100,17 @@ export const SimpleCMS = () => {
               disabled={isLoading}
             >
               <Database className="w-4 h-4 mr-2" />
-              {isLoading ? 'Syncing...' : 'Sync from DB'}
+              {isLoading ? 'Syncing...' : 'Load from DB'}
+            </Button>
+
+            <Button
+              onClick={syncLocalToDatabase}
+              variant="outline"
+              className="border-green-400/20 text-green-400 hover:bg-green-400/10"
+              disabled={isLoading || !isOnline}
+            >
+              <Database className="w-4 h-4 mr-2" />
+              {isLoading ? 'Syncing...' : 'Push to DB'}
             </Button>
             <Button onClick={createProject} className="bg-beige text-black hover:bg-beige/90">
               <Plus className="w-4 h-4 mr-2" />
