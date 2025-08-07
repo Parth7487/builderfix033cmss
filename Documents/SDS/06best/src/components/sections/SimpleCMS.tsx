@@ -1072,7 +1072,7 @@ export const SimpleCMS = () => {
                 <div className="space-y-1 text-xs text-gray-500">
                   <div>• Check your internet connection</div>
                   <div>• Click "Test Connection" to retry</div>
-                  <div>��� Environment variables may be missing in production</div>
+                  <div>• Environment variables may be missing in production</div>
                 </div>
                 <div className="mt-3">
                   <Button
@@ -1150,6 +1150,22 @@ export const SimpleCMS = () => {
             >
               <Database className="w-4 h-4 mr-2" />
               {isLoading ? 'Syncing...' : 'Push to DB'}
+            </Button>
+
+            <Button
+              onClick={async () => {
+                // Clear everything and force reload from database
+                localStorage.clear();
+                setProjects([]);
+                toast.info('🗑️ Cleared all local data, reloading from database...');
+                await loadProjects();
+              }}
+              variant="outline"
+              className="border-red-400/20 text-red-400 hover:bg-red-400/10"
+              disabled={isLoading}
+            >
+              <Database className="w-4 h-4 mr-2" />
+              Reset & Reload
             </Button>
             <Button onClick={createProject} className="bg-beige text-black hover:bg-beige/90">
               <Plus className="w-4 h-4 mr-2" />
