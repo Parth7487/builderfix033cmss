@@ -106,9 +106,10 @@ export const portfolioService = {
         .order('created_at', { ascending: false });
 
       if (error) {
-        const errorInfo = safeExtractError(error);
-        console.error('Error fetching published projects:', errorInfo);
-        throw new Error(`Database error: ${errorInfo.message}`);
+        console.error('Error fetching published projects:', error);
+        // Avoid reading response body multiple times by using a simple message
+        const errorMessage = error?.message || error?.details || 'Fetch failed';
+        throw new Error(`Database error: ${errorMessage}`);
       }
 
       console.log(`✅ Successfully fetched ${data?.length || 0} published projects from Supabase`);
