@@ -752,16 +752,16 @@ export const SimpleCMS = () => {
           await portfolioService.update(project.id, project);
           console.log(`✅ Updated existing project: ${project.title}`);
         } catch (error) {
-          // If update fails because project doesn't exist, create it
-          if (error instanceof Error && error.message.includes('not found in database')) {
+          // If update fails, try to create as new project
+          try {
             console.log(`➕ Creating new project: ${project.title}`);
             const { id, created_at, updated_at, ...projectData } = project;
             const created = await portfolioService.create(projectData);
             if (created) {
               syncedCount++;
             }
-          } else {
-            console.error(`Failed to sync ${project.title}:`, error);
+          } catch (createError) {
+            console.error(`Failed to sync ${project.title}:`, createError);
           }
         }
       }
