@@ -858,41 +858,80 @@ export const SimpleCMS = () => {
           updated_at: new Date().toISOString()
         };
 
-        console.log('🔄 Updating project in database:', cleanProjectData.title);
-        const updated = await portfolioService.update(editingProject.id, cleanProjectData);
+        try {
+          console.log('🔄 Updating project in database:', cleanProjectData.title);
+          const updated = await portfolioService.update(editingProject.id, cleanProjectData);
 
-        if (updated) {
-          console.log('✅ Database update successful, updating local state...');
-          const newProjects = [...projects];
-          newProjects[existingIndex] = updated;
+          if (updated) {
+            console.log('✅ Database update successful, updating local state...');
+            const newProjects = [...projects];
+            newProjects[existingIndex] = updated;
 
-          // Update local state immediately
-          setProjects(newProjects);
+            // Update local state immediately
+            setProjects(newProjects);
 
-          // Clear cache and trigger immediate sync
-          localStorage.removeItem("portfolio_cache");
-          console.log('🗑️ Cache cleared, saving projects...');
-          await saveProjects(newProjects);
+            // Clear cache and trigger immediate sync
+            localStorage.removeItem("portfolio_cache");
+            console.log('🗑️ Cache cleared, saving projects...');
+            await saveProjects(newProjects);
 
-          // Force reload to ensure fresh data
-          setTimeout(() => {
-            console.log('🔄 Force reloading projects...');
-            loadProjects();
-          }, 100);
+            // Force reload to ensure fresh data
+            setTimeout(() => {
+              console.log('🔄 Force reloading projects...');
+              loadProjects();
+            }, 100);
 
-          // Trigger cross-page update
-          console.log('📡 Triggering cross-page update...');
-          window.dispatchEvent(new CustomEvent('portfolioUpdated', {
-            detail: { type: 'update', project: updated }
-          }));
+            // Trigger cross-page update
+            console.log('📡 Triggering cross-page update...');
+            window.dispatchEvent(new CustomEvent('portfolioUpdated', {
+              detail: { type: 'update', project: updated }
+            }));
 
-          console.log('✅ Project updated successfully:', updated.title);
-          toast.success('Project updated successfully!', {
-            description: `${updated.title} saved to database`
-          });
-        } else {
-          console.error('❌ Database update returned null/undefined');
-          toast.error('Failed to update in database');
+            console.log('✅ Project updated successfully:', updated.title);
+            toast.success('Project updated successfully!', {
+              description: `${updated.title} saved to database`
+            });
+          } else {
+            console.error('❌ Database update returned null/undefined');
+            toast.error('Failed to update in database');
+          }
+        } catch (updateError) {
+          // If update fails because project doesn't exist, create it as new
+          if (updateError instanceof Error && updateError.message.includes('not found in database')) {
+            console.log('🔄 Project not found, creating as new project:', cleanProjectData.title);
+
+            const { id, created_at, updated_at, ...projectDataForCreate } = cleanProjectData;
+            const created = await portfolioService.create(projectDataForCreate);
+
+            if (created) {
+              console.log('✅ Project created successfully:', created.title);
+              const newProjects = [...projects];
+              newProjects[existingIndex] = created;
+
+              // Update local state immediately
+              setProjects(newProjects);
+
+              // Clear cache and trigger immediate sync
+              localStorage.removeItem("portfolio_cache");
+              await saveProjects(newProjects);
+
+              // Force reload to ensure fresh data
+              setTimeout(() => {
+                loadProjects();
+              }, 100);
+
+              // Trigger cross-page update
+              window.dispatchEvent(new CustomEvent('portfolioUpdated', {
+                detail: { type: 'create', project: created }
+              }));
+
+              toast.success('Project created successfully!', {
+                description: `${created.title} added to database`
+              });
+            }
+          } else {
+            throw updateError; // Re-throw if it's a different error
+          }
         }
       } else {
         // Create new project
@@ -1033,7 +1072,7 @@ export const SimpleCMS = () => {
                 <div className="space-y-1 text-xs text-gray-500">
                   <div>• Check your internet connection</div>
                   <div>• Click "Test Connection" to retry</div>
-                  <div>• Environment variables may be missing in production</div>
+                  <div>��� Environment variables may be missing in production</div>
                 </div>
                 <div className="mt-3">
                   <Button
