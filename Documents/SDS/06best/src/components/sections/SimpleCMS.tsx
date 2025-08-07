@@ -898,13 +898,16 @@ export const SimpleCMS = () => {
 
           <div className="flex items-center gap-4">
             <Button
-              onClick={loadProjects}
+              onClick={() => {
+                toast.info('🔄 Refreshing from database...');
+                loadProjects();
+              }}
               variant="outline"
               className="border-beige/20 text-beige hover:bg-beige/10"
               disabled={isLoading}
             >
               <Database className="w-4 h-4 mr-2" />
-              {isLoading ? 'Syncing...' : 'Sync'}
+              {isLoading ? 'Syncing...' : 'Refresh'}
             </Button>
             <Button onClick={createProject} className="bg-beige text-black hover:bg-beige/90">
               <Plus className="w-4 h-4 mr-2" />
