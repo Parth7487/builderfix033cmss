@@ -1045,19 +1045,20 @@ export const SimpleCMS = () => {
               </Button>
             )}
             <Button
-              onClick={() => {
+              onClick={async () => {
                 localStorage.removeItem("portfolio_cache");
-                toast.info('🔄 Force refreshing from database...', {
-                  description: 'Clearing cache and fetching fresh data'
+                localStorage.removeItem("portfolio_projects_backup");
+                toast.info('🔄 Force syncing from database...', {
+                  description: 'Clearing all cache and fetching fresh data'
                 });
-                loadProjects();
+                await loadProjects();
               }}
               variant="outline"
-              className="border-beige/20 text-beige hover:bg-beige/10"
+              className="border-blue-400/20 text-blue-400 hover:bg-blue-400/10"
               disabled={isLoading}
             >
               <Database className="w-4 h-4 mr-2" />
-              {isLoading ? 'Syncing...' : 'Force Refresh'}
+              {isLoading ? 'Syncing...' : 'Sync from DB'}
             </Button>
             <Button onClick={createProject} className="bg-beige text-black hover:bg-beige/90">
               <Plus className="w-4 h-4 mr-2" />
