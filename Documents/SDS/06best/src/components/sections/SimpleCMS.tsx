@@ -890,15 +890,21 @@ export const SimpleCMS = () => {
       }, 500);
     } catch (error) {
       console.error('Error saving project:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage = error instanceof Error ? error.message : String(error);
 
+      // Extract meaningful error message
+      let displayMessage = 'Failed to save to database';
       if (errorMessage.includes('Database error:')) {
-        toast.error(`Database error: ${errorMessage.replace('Database error: ', '')}`);
+        displayMessage = errorMessage.replace('Database error: ', '');
       } else if (errorMessage.includes('Connection failed:')) {
-        toast.error('Connection failed. Saved locally.');
-      } else {
-        toast.error('Failed to save to database. Saved locally.');
+        displayMessage = 'Connection failed';
+      } else if (errorMessage.includes('body stream already read')) {
+        displayMessage = 'Database connection issue - please try again';
       }
+
+      toast.error(displayMessage, {
+        description: 'Changes saved locally as backup'
+      });
 
       setIsOnline(false);
       // Fallback to local save
