@@ -182,9 +182,10 @@ export const portfolioService = {
           .single();
 
         if (error) {
-          const errorInfo = safeExtractError(error);
-          console.error('Error updating project:', errorInfo);
-          throw new Error(`Database error: ${errorInfo.message}`);
+          console.error('Error updating project:', error);
+          // Avoid reading response body multiple times by using a simple message
+          const errorMessage = error?.message || error?.details || 'Update failed';
+          throw new Error(`Database error: ${errorMessage}`);
         }
 
         console.log(`✅ Successfully updated project: ${data?.title || id}`);
